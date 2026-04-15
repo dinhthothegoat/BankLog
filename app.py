@@ -1,3 +1,4 @@
+import os
 from datetime import date
 
 import pandas as pd
@@ -11,6 +12,22 @@ from security import SecurityManager, load_master_key
 
 
 load_dotenv()
+
+
+def bootstrap_env_from_streamlit_secrets() -> None:
+    # Streamlit Community Cloud exposes secrets via st.secrets, not local .env.
+    for key in [
+        "APP_MASTER_KEY",
+        "PLAID_CLIENT_ID",
+        "PLAID_SECRET",
+        "PLAID_ENV",
+        "PLAID_ACCESS_TOKEN",
+    ]:
+        if key in st.secrets and not os.getenv(key):
+            os.environ[key] = str(st.secrets[key])
+
+
+bootstrap_env_from_streamlit_secrets()
 st.set_page_config(page_title="Secure Spending Dashboard", layout="wide")
 st.title("Secure Spending Dashboard")
 st.caption("Local-first tracking with encrypted secrets and optional secure bank sync.")
@@ -38,7 +55,7 @@ with st.sidebar:
             except Exception as exc:
                 st.error(f"Sync failed: {exc}")
     else:
-        st.info("Plaid not configured yet. Add credentials to `.env`.")
+        st.info("Plaid not configured yet. Add credentials to `.env` (local) or Streamlit Secrets (cloud).")
 
     st.subheader("Token Vault (Encrypted)")
     token_input = st.text_input("Optional token to encrypt/store", type="password")
